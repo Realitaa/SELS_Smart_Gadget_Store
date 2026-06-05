@@ -11,9 +11,11 @@ import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
 
 /**
- * Background report task that runs every 10 seconds.
- * Prints a summary (products, customers, transactions, top-3 trending)
- * without blocking the main menu.
+ * Background report task used by LiveReportView.
+ *
+ * When run() starts it prints a report immediately, then waits 10 seconds
+ * before printing again.  The owning thread (LiveReportView) interrupts
+ * this Runnable when the user exits the view.
  *
  * Demonstrates: Multithreading (Runnable preferred over extending Thread)
  */
@@ -30,9 +32,9 @@ public class ReportGeneratorThread implements Runnable {
     @Override
     public void run() {
         while (!Thread.currentThread().isInterrupted()) {
+            printReport(); // print immediately, then sleep
             try {
                 Thread.sleep(INTERVAL_MS);
-                printReport();
             } catch (InterruptedException e) {
                 Thread.currentThread().interrupt();
                 break;
@@ -52,9 +54,9 @@ public class ReportGeneratorThread implements Runnable {
             sb.append("\n").append("═".repeat(56)).append("\n");
             sb.append("  📊  SELS LIVE REPORT  —  ").append(ts).append("\n");
             sb.append("═".repeat(56)).append("\n");
-            sb.append(String.format("  %-16s : %d%n", "Products",     productCount));
-            sb.append(String.format("  %-16s : %d%n", "Customers",    customerCount));
-            sb.append(String.format("  %-16s : %d%n", "Transactions", transactionCount));
+            sb.append(String.format("  %-16s : %d%n", "Products",      productCount));
+            sb.append(String.format("  %-16s : %d%n", "Customers",     customerCount));
+            sb.append(String.format("  %-16s : %d%n", "Transactions",  transactionCount));
             sb.append("  Top Trending Products:\n");
             if (topProducts.isEmpty()) {
                 sb.append("    (no sales recorded yet)\n");
@@ -64,6 +66,7 @@ public class ReportGeneratorThread implements Runnable {
                 }
             }
             sb.append("═".repeat(56));
+            sb.append("\n  (Press ENTER to return to main menu)");
             System.out.println(sb);
 
         } catch (SQLException e) {

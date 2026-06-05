@@ -65,7 +65,10 @@ Using code runner from extension to run the code. Ask the user if you want to ru
 Use Layered Architecture.
 
 ```text
-Main
+Main (Bootstrap)
+ │
+ ▼
+Presentation Layer (UI Menus)
  │
  ▼
 Service Layer
@@ -83,15 +86,44 @@ Responsibilities:
 
 Handles:
 
-* Main menu
-* User input
-* Program navigation
+* Application bootstrap only
+* Instantiates MainMenu and calls start()
 
 Must NOT contain:
 
 * SQL queries
 * Database logic
 * Business rules
+* Menu navigation
+* User input
+
+---
+
+### Presentation Layer (UI)
+
+Package: `ui`
+
+Handles:
+
+* Displaying menus
+* Reading user input
+* Formatting and printing output
+* Managing sub-menu lifecycle
+
+Classes:
+
+* `BaseMenu` — abstract base with shared input helpers
+* `MainMenu` — top-level navigation, composes sub-menus
+* `ProductMenu` — product CRUD interactions
+* `CustomerMenu` — customer CRUD interactions
+* `TransactionMenu` — sale recording interactions
+* `LiveReportView` — on-demand report view (starts/stops ReportGeneratorThread)
+
+Must NOT contain:
+
+* SQL queries
+* Business rules
+* Direct DAO calls
 
 ---
 
@@ -131,6 +163,14 @@ Must NOT contain:
 ```text
 com.reza.sels
 
+ui
+├── BaseMenu (abstract)
+├── MainMenu
+├── ProductMenu
+├── CustomerMenu
+├── TransactionMenu
+└── LiveReportView
+
 model
 ├── product
 │   ├── Sellable
@@ -165,7 +205,10 @@ thread
 ├── ReportGeneratorThread
 
 exception
-└── ValidationException
+├── ValidationException
+├── ProductNotFoundException
+├── CustomerNotFoundException
+└── InsufficientStockException
 
 Main
 ```
@@ -403,7 +446,7 @@ Write new error to new line, don't overwrite previous logs.
 
 Create at least one background thread.
 
-Suggested implementation:
+Implementation:
 
 ```text
 ReportGeneratorThread
@@ -416,9 +459,17 @@ Every 10 seconds:
 * Count products
 * Count customers
 * Count transactions
-* Show 3 trend product.
+* Show 3 trending products
 
-Print report without interrupting main menu.
+The thread is started and stopped by `LiveReportView` when the user
+enters / exits the Live Report menu option.
+This avoids flooding the terminal with automatic background prints.
+
+Behavior:
+
+* Prints report immediately on start (print-first, then sleep)
+* Refreshes every 10 seconds
+* User presses ENTER to exit the view; the thread is interrupted and stops
 
 Use:
 
